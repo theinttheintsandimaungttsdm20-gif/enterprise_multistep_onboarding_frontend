@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
+import { SaveActionType } from '../../../core/models/primary-onboarding.model';
 import { selectDeclarationCheckboxCriteria } from '../declarations/store/declaration.selectors';
 import { selectAvailableAccounts } from '../select-account/store/account.selectors';
 import { DocumentActions } from './store/document.actions';
@@ -21,6 +22,11 @@ import {
       <p style="color: #555;">
         Dynamically populated from carried-over Step 1 & Step 7 NgRx slices.
       </p>
+
+      <div *ngIf="draftSavedMessage"
+           style="background: #e8f0fe; color: #1967d2; border: 1px solid #d2e3fc; padding: 1rem; margin-bottom: 1rem; border-radius: 6px;">
+        <strong>Draft Saved:</strong> {{ draftSavedMessage }}
+      </div>
 
       <div *ngIf="submitError$ | async as error"
            style="background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; padding: 1rem; margin-bottom: 1rem; border-radius: 6px;">
@@ -51,14 +57,18 @@ import {
       </div>
 
       <div style="display: flex; justify-content: space-between; margin-top: 1.5rem;">
-        <button (click)="goBack()" style="padding: 0.6rem 1.2rem;">
-          ← Back to Declarations
-        </button>
+        <div style="display: flex; gap: 0.5rem;">
+          <button (click)="goBack()" style="padding: 0.6rem 1rem;">← Back</button>
+        </div>
 
-        <button (click)="submitOnboarding()"
-                style="padding: 0.6rem 1.4rem; background: #188038; color: white; border: none; border-radius: 4px; cursor: pointer;">
-          Submit Onboarding Application
-        </button>
+        <div style="display: flex; gap: 0.75rem;">
+          <button (click)="submit('SAVE_AND_EXIT')" style="padding: 0.6rem 1rem;">Save and Exit</button>
+          <button (click)="submit('SAVE_DRAFT')" style="padding: 0.6rem 1rem;">Save Draft</button>
+          <button (click)="submit('SAVE_AND_CONTINUE')"
+                  style="padding: 0.6rem 1.4rem; background: #1a73e8; color: white; border: none; border-radius: 4px; cursor: pointer;">
+            Submit
+          </button>
+        </div>
       </div>
 
       <h4 style="margin-top: 1.5rem;">Carried-Over NgRx Slice Verification:</h4>
@@ -81,7 +91,10 @@ export class UploadDocumentsComponent {
   accounts$ = this.store.select(selectAvailableAccounts);
   criteria$ = this.store.select(selectDeclarationCheckboxCriteria);
 
+  draftSavedMessage = '';
+
   simulateUpload(docType: string): void {
+    this.draftSavedMessage = '';
     this.store.dispatch(
       DocumentActions.simulateFileUpload({
         docType,
@@ -90,8 +103,20 @@ export class UploadDocumentsComponent {
     );
   }
 
-  submitOnboarding(): void {
-    this.store.dispatch(DocumentActions.submitOnboarding());
+  submit(action: SaveActionType): void {
+    this.draftSavedMessage = '';
+
+    if (action === 'SAVE_AND_CONTINUE') {
+      this.store.dispatch(DocumentActions.submitOnboarding());
+      return;
+    }
+
+    this.store.dispatch(DocumentActions.saveDocumentDraft({ action }));
+    this.draftSavedMessage = 'Uploaded document progress has been persisted to session state.';
+
+    if (action === 'SAVE_AND_EXIT') {
+      this.router.navigate(['/onboarding/select-account']);
+    }
   }
 
   goBack(): void {

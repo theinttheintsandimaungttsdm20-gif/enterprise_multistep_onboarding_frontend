@@ -8,6 +8,7 @@ export const selectRequiredDocuments = createSelector(
   (state) => state.requiredDocuments
 );
 
+
 export const selectAllDocumentsUploaded = createSelector(
   selectRequiredDocuments,
   (docs) => docs.length > 0 && docs.every((d) => d.status === 'UPLOADED')
@@ -21,4 +22,9 @@ export const selectOnboardingSubmitted = createSelector(
 export const selectOnboardingSubmitError = createSelector(
   selectDocumentsState,
   (state) => state.submitError
+);
+
+export const selectSavedAtUploadStep = createSelector(
+  selectDocumentsState,
+  (state) => state.savedAtUploadStep
 );

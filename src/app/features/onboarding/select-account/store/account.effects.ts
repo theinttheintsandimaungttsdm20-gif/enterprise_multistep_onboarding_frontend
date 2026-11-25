@@ -4,6 +4,8 @@ import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { map, switchMap, tap, withLatestFrom } from 'rxjs/operators';
 import { OnboardingApiService } from '../../../../core/services/onboarding-api.service';
+import { selectIsDeclarationsCompleted } from '../../declarations/store/declaration.selectors';
+import { selectSavedAtUploadStep } from '../../upload-documents/store/document.selectors';
 import { AccountActions } from './account.actions';
 import { selectAvailableAccounts } from './account.selectors';
 
@@ -31,7 +33,17 @@ export class AccountEffects {
     () =>
       this.actions$.pipe(
         ofType(AccountActions.saveAccountsSuccess),
-        tap(() => this.router.navigate(['/onboarding/declarations']))
+        withLatestFrom(
+          this.store.select(selectSavedAtUploadStep),
+          this.store.select(selectIsDeclarationsCompleted)
+        ),
+        tap(([, savedAtUploadStep, declarationsCompleted]) => {
+          if (savedAtUploadStep && declarationsCompleted) {
+            this.router.navigate(['/onboarding/upload-documents']);
+          } else {
+            this.router.navigate(['/onboarding/declarations']);
+          }
+        })
       ),
     { dispatch: false }
   );
